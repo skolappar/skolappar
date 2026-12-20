@@ -24,6 +24,14 @@
  * the teacher – never a child.
  */
 (function () {
+  // A browser driven by a program (a test, a screenshot, a speed check) is not a child: nothing is
+  // counted, and the app's calls go nowhere. The server also drops reports from headless browsers.
+  try {
+    if (navigator.webdriver) {
+      window.skolappar = { event: function () {} };
+      return;
+    }
+  } catch (e) { /* count as usual */ }
   // the events go back where the script came from (www.skolappar.org, or .com for apps that load it there)
   var origin = 'https://www.skolappar.org';
   try { if (document.currentScript && document.currentScript.src) origin = new URL(document.currentScript.src).origin; } catch (e) { /* keep the default */ }
