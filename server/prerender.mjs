@@ -5,7 +5,7 @@
 import { escapeHtml } from './http.mjs';
 import { markdownToHtml, markdownText } from './markdown.mjs';
 import { guideMarkdown, GUIDE_TITLE } from './guide.mjs';
-import { landing, landingPages, landingPath } from './landing.mjs';
+import { landing, LANDING_MIN_APPS } from './landing.mjs';
 import { TERMS } from './mailings.mjs';
 import { lessonCode, classModeOpen } from './klass.mjs';
 import { SHEET_TEMPLATES, BLADVERKET_TITLE, BLADVERKET_SUBTITLE, BLADVERKET_DESCRIPTION, HAFTEN_TITLE, HAFTEN_SUBTITLE, HAFTEN_DESCRIPTION, HAFTEN_AREAS, CURRICULUM, curriculumPoint, gradeSpan, sheetTemplate } from './content/bladverket.mjs';
@@ -35,6 +35,25 @@ const SLUG_CATEGORIES = Object.fromEntries(Object.entries(CATEGORY_SLUGS).map(([
 
 /** The address of an article, with the Swedish category slug the site uses. */
 export const resourcePath = (r) => `/resurser/${CATEGORY_SLUGS[r.category] || r.category}/${r.slug}`;
+
+// An app page links to apps like it. Every page built the whole list of apps (some 440, with their
+// categories and curriculum) – under a crawler's visits the server answered 503 (2026-12-20). The
+// list is kept a minute per store; a page's links may be that much behind a change.
+const LISTED_TTL_MS = 60_000;
+const listedCache = new WeakMap();
+function listedApps(store) {
+  const hit = listedCache.get(store);
+  if (hit && Date.now() - hit.at < LISTED_TTL_MS) return hit.apps;
+  const apps = store.listPublicApps({ sort: 'popular' });
+  listedCache.set(store, { at: Date.now(), apps });
+  return apps;
+}
+const laroplanCache = new WeakMap();
+function laroplanPaths(laroplan) {
+  if (!laroplan?.paths) return new Set();
+  if (!laroplanCache.has(laroplan)) laroplanCache.set(laroplan, new Set(laroplan.paths()));
+  return laroplanCache.get(laroplan);
+}
 
 const SITE = 'Skolappar';
 const fullTitle = (t) => (t ? `${t} | ${SITE}` : `${SITE} – pedagogiska appar av föräldrar för barn`);
@@ -89,12 +108,14 @@ export function pageFor(path, { store, siteUrl, laroplan, stigen, siffror }) {
     const desc = appSeoDescription(a);
     const words = appSeoTitle(a);
     // links on: the page for its subject and grade, what the curriculum says, apps like it
-    const landingHref = [appLandingPath(a)].find((h) => h && landingPages(store).some((x) => landingPath(x.subject, x.age) === h)) || null;
     const lp = appLaroplanPath(a);
-    const laroplanHref = lp && laroplan?.paths?.().includes(lp.path) ? lp.path : null;
+    const laroplanHref = lp && laroplanPaths(laroplan).has(lp.path) ? lp.path : null;
     const sameSubject = (x) => x.categories.some((c) => c.type === 'subject' && c.slug === subject?.slug);
     const sameAge = (x) => x.categories.some((c) => c.type === 'age' && c.slug === age?.slug);
-    const related = subject ? store.listPublicApps({ sort: 'popular' }).filter((x) => x.id !== a.id && sameSubject(x) && (!age || sameAge(x))).slice(0, 6) : [];
+    const like = subject ? listedApps(store).filter((x) => x.id !== a.id && sameSubject(x) && (!age || sameAge(x))) : [];
+    const related = like.slice(0, 6);
+    // the subject (and grade) page exists from LANDING_MIN_APPS apps, this one counted
+    const landingHref = subject && like.length + 1 >= LANDING_MIN_APPS ? appLandingPath(a) : null;
     const lgr = (a.curriculum || []).map((c) => `<li>${esc(`${c.subject_name} ${c.stage}: ${c.area}`)} – ${esc(c.text)}</li>`).join('');
     return {
       status: 200, canonical: canonical(`/app/${a.slug || a.id}`), title: fullTitle(words), description: desc,
