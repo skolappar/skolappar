@@ -462,6 +462,10 @@ describe('with ADMIN_KEY', () => {
     assert.match(app.text, /<main class="ssr"><h1>Plusspelet<\/h1>/);
     assert.match(app.text, /"@type":"LearningResource"/);
     assert.ok(app.text.indexOf('class="ssr"') > app.text.indexOf('app-loading'), 'the text comes after the loading screen');
+    const minus = await pub('GET', `/app/${APP2}`);
+    assert.match(minus.text, /<h2>Om appen<\/h2><p>Minusmästaren är en gratis app i matte\. Appen körs direkt i webbläsaren/, 'a text of its own about the app');
+    assert.match(minus.text, /<a href="\/appar\/matte">Fler appar i samma ämne<\/a>/, 'a link to its subject page');
+    assert.match(minus.text, /<h2>Liknande appar<\/h2><ul><li><a href="\/app\/plusspelet">Plusspelet<\/a>/, 'and to apps like it');
 
     const article = await pub('GET', '/resurser/tips/kom-igang');
     assert.equal(article.status, 200);
