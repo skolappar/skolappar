@@ -908,6 +908,11 @@ describe('the open MCP: an agent submits an app and follows it', () => {
     assert.equal((await send({ events: [{ e: 'start' }] }, 'https://elsewhere.example')).status, 204);
     assert.equal((await pub('POST', '/api/events', 'not json', { 'Content-Type': 'text/plain', Origin: 'https://minus.example' })).status, 204);
     assert.equal((await send({ events: [{ e: 'start' }], pad: 'x'.repeat(9000) })).status, 204);
+    // a headless browser (a test, a screenshot, a speed check) is answered the same and not counted
+    const headless = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36';
+    assert.equal((await pub('POST', '/api/events', JSON.stringify({ events: [{ e: 'start' }, { e: 'round_start' }] }),
+      { 'Content-Type': 'text/plain', Origin: 'https://minus.example', 'User-Agent': headless })).status, 204);
+    assert.match(js.text, /navigator\.webdriver/, 'the snippet sends nothing from a driven browser');
 
     const inApp = (await call(pub, 'app_stats', { id: APP2 })).data.in_app;
     assert.equal(inApp.starts, 2);

@@ -447,10 +447,10 @@ describe('play_overview: every app\'s play numbers in one answer (2026-12-12)', 
   after(async () => { await s.stop(); await images.stop(); });
 
   test('one call: a row per app, and what a weekly review looks for already worked out', async () => {
-    // Minus: six visits that all end on level 1
-    for (let i = 0; i < 6; i++) await send('https://minus.example', [{ e: 'start' }, { e: 'round_start' }, { e: 'level', v: 1 }, { e: 'stop', v: 1 }], 60);
-    // Plusspelet: five visits, every round finished with a high result, five minutes each
-    for (let i = 0; i < 5; i++) await send('https://plus.example', [{ e: 'start' }, { e: 'round_start' }, { e: 'round_done', v: 95 }, { e: 'round_start' }, { e: 'round_done', v: 95 }, { e: 'round_start' }, { e: 'round_done', v: 95 }], 300);
+    // Minus: 21 visits that all end on level 1 (an app is judged from 20 starts)
+    for (let i = 0; i < 21; i++) await send('https://minus.example', [{ e: 'start' }, { e: 'round_start' }, { e: 'level', v: 1 }, { e: 'stop', v: 1 }], 60);
+    // Plusspelet: 20 visits, every round finished with a high result, five minutes each
+    for (let i = 0; i < 20; i++) await send('https://plus.example', [{ e: 'start' }, { e: 'round_start' }, { e: 'round_done', v: 95 }, { e: 'round_start' }, { e: 'round_done', v: 95 }, { e: 'round_start' }, { e: 'round_done', v: 95 }], 300);
     // an app that is not listed reports too: never in the overview
     await send('https://pending.example', [{ e: 'start' }], 30);
 
@@ -459,9 +459,9 @@ describe('play_overview: every app\'s play numbers in one answer (2026-12-12)', 
     assert.deepEqual([o.listed, o.reporting, o.silent, o.under_min_starts, o.more], [2, 2, 0, 0, 0]);
     assert.deepEqual(o.apps.map((a) => a.title), ['Minus', 'Plusspelet'], 'most played first');
     const [minus, plus] = o.apps;
-    assert.deepEqual([minus.starts, minus.stopped_at_level_1, minus.share_of_rounds_finished, minus.average_minutes_played], [6, 6, 0, 1]);
+    assert.deepEqual([minus.starts, minus.stopped_at_level_1, minus.share_of_rounds_finished, minus.average_minutes_played], [21, 21, 0, 1]);
     assert.deepEqual(minus.flags, ['stops_early']);
-    assert.deepEqual([plus.starts, plus.rounds_started, plus.rounds_done, plus.share_of_rounds_finished, plus.average_result, plus.average_minutes_played], [5, 15, 15, 1, 95, 5]);
+    assert.deepEqual([plus.starts, plus.rounds_started, plus.rounds_done, plus.share_of_rounds_finished, plus.average_result, plus.average_minutes_played], [20, 60, 60, 1, 95, 5]);
     assert.deepEqual(plus.flags, ['too_easy']);
     assert.match(plus.page, /\/app\//);
     assert.deepEqual(o.stops_early, [{ id: APP2, title: 'Minus' }]);
@@ -475,7 +475,7 @@ describe('play_overview: every app\'s play numbers in one answer (2026-12-12)', 
   });
 
   test('min_starts and limit shorten the rows, never the flags', async () => {
-    const few = (await call(admin, 'play_overview', { min_starts: 6 }, ua)).data;
+    const few = (await call(admin, 'play_overview', { min_starts: 21 }, ua)).data;
     assert.deepEqual(few.apps.map((a) => a.title), ['Minus']);
     assert.equal(few.under_min_starts, 1);
     assert.deepEqual(few.too_easy, [{ id: APP1, title: 'Plusspelet' }]);

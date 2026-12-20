@@ -443,7 +443,9 @@ export function createApp(config, { fetchImpl = globalThis.fetch, fetchOutside, 
     const ok = body && Array.isArray(body.events);
     const lesson = ok ? store.activeLessonCode(body.klass) : null;
     const allowed = ok && (lesson ? lessonEventLimiter.hit(`${clientIp(req)} ${lesson}`).ok : eventLimiter.hit(clientIp(req)).ok);
-    const appId = allowed ? store.appAtHost(host) : null;
+    // headless browsers and crawlers (tests, screenshots, speed checks) are not children
+    const robot = /HeadlessChrome|Headless|bot\b|crawl|spider|Lighthouse|PageSpeed|Playwright|Puppeteer/i.test(String(req.headers['user-agent'] || ''));
+    const appId = allowed && !robot ? store.appAtHost(host) : null;
     if (appId) {
       store.recordEvents(appId, body.events, body.seconds);
       if (lesson) store.recordLessonEvents(lesson, appId, body.events);
