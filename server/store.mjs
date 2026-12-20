@@ -412,8 +412,10 @@ export function createStore(db, { mailer, curriculum, shipholm, siteUrl = 'https
     };
   }
 
-  // What the weekly review looks for (play_overview). An app is judged from PLAY_MIN_STARTS starts.
-  const PLAY_MIN_STARTS = 5;
+  // What the weekly review looks for (play_overview). An app is judged from PLAY_MIN_STARTS starts:
+  // at 5 (until 2026-12-20) 80 of 169 apps "stopped early" – a handful of visits, many of them test
+  // runs, says nothing about an app. Rows are still shown from `min_starts`.
+  const PLAY_MIN_STARTS = 20;
   const PLAY_RULES = {
     stops_early: `minst ${PLAY_MIN_STARTS} starter, och mer än hälften av besöken slutar på nivå 1 eller färre än 30 % av påbörjade omgångar blir klara`,
     too_easy: 'minst 10 klara omgångar, mer än 90 % av påbörjade omgångar blir klara och snittresultatet är över 90',
