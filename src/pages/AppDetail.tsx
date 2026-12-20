@@ -22,6 +22,7 @@ import { useClassModeOpen } from '@/hooks/useSettings';
 import { useAppDetails } from '@/hooks/useAppDetails';
 import { useToggleUpvote, useUserUpvotes } from '@/hooks/useApps';
 import { useTrackClick } from '@/hooks/useTrackClick';
+import { appSeoTitle, appSeoDescription, appAbout, appLandingPath, appLaroplanPath } from '../../server/content/appseo.mjs';
 
 const deviceConfig: Record<string, { icon: React.ReactNode; label: string }> = {
   desktop: { icon: <Monitor className="h-4 w-4" />, label: 'Desktop' },
@@ -100,8 +101,8 @@ export default function AppDetail({ preview = false }: { preview?: boolean } = {
     <div className="min-h-screen bg-gradient-hero">
       {!preview && (
         <SEO
-          title={app.title}
-          description={app.long_description || app.description}
+          title={appSeoTitle(app)}
+          description={appSeoDescription(app)}
           image={app.image_url || undefined}
           url={appPath(app)}
           type="product"
@@ -284,6 +285,22 @@ export default function AppDetail({ preview = false }: { preview?: boolean } = {
             {app.long_description || app.description}
           </p>
         </Card>
+
+        {/* About: the same text as the server's page (server/content/appseo.mjs) */}
+        <section aria-labelledby="om-appen" className="space-y-2 text-sm text-muted-foreground">
+          <h2 id="om-appen" className="font-heading font-bold text-base text-foreground">Om appen</h2>
+          {appAbout(app).map((line) => <p key={line}>{line}</p>)}
+          {(() => {
+            const landing = appLandingPath(app);
+            const lp = appLaroplanPath(app);
+            return (landing || lp) && (
+              <p className="flex flex-wrap gap-x-3 gap-y-1">
+                {landing && <Link to={landing} className="font-medium text-primary hover:underline">{landing.split('/').length > 3 ? 'Fler appar i samma ämne och årskurs' : 'Fler appar i samma ämne'}</Link>}
+                {lp && <Link to={lp.path} className="font-medium text-primary hover:underline">Vad ska man kunna i {lp.subject} i åk {lp.grade}?</Link>}
+              </p>
+            );
+          })()}
+        </section>
 
         {/* Actions row */}
         <div className="flex items-center gap-3 flex-wrap">

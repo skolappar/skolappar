@@ -5,12 +5,13 @@
 import { escapeHtml } from './http.mjs';
 import { markdownToHtml, markdownText } from './markdown.mjs';
 import { guideMarkdown, GUIDE_TITLE } from './guide.mjs';
-import { landing } from './landing.mjs';
+import { landing, landingPages, landingPath } from './landing.mjs';
 import { TERMS } from './mailings.mjs';
 import { lessonCode, classModeOpen } from './klass.mjs';
 import { SHEET_TEMPLATES, BLADVERKET_TITLE, BLADVERKET_SUBTITLE, BLADVERKET_DESCRIPTION, HAFTEN_TITLE, HAFTEN_SUBTITLE, HAFTEN_DESCRIPTION, HAFTEN_AREAS, CURRICULUM, curriculumPoint, gradeSpan, sheetTemplate } from './content/bladverket.mjs';
 
 import { laroplanHtml, LAROPLAN_BASE } from './laroplan.mjs';
+import { appSeoTitle, appSeoDescription, appAbout, appLandingPath, appLaroplanPath } from './content/appseo.mjs';
 import { stigenHtml, STIGEN_BASE } from './stigen.mjs';
 import { siffrorHtml, SIFFROR_PATH } from './siffror.mjs';
 
@@ -85,10 +86,18 @@ export function pageFor(path, { store, siteUrl, laroplan, stigen, siffror }) {
     if (a.slug && app[1] !== a.slug) return { status: 301, location: `/app/${a.slug}` };
     const subject = a.categories.find((c) => c.type === 'subject');
     const age = a.categories.find((c) => c.type === 'age');
-    const desc = (a.description || a.long_description || '').slice(0, 300);
+    const desc = appSeoDescription(a);
+    const words = appSeoTitle(a);
+    // links on: the page for its subject and grade, what the curriculum says, apps like it
+    const landingHref = [appLandingPath(a)].find((h) => h && landingPages(store).some((x) => landingPath(x.subject, x.age) === h)) || null;
+    const lp = appLaroplanPath(a);
+    const laroplanHref = lp && laroplan?.paths?.().includes(lp.path) ? lp.path : null;
+    const sameSubject = (x) => x.categories.some((c) => c.type === 'subject' && c.slug === subject?.slug);
+    const sameAge = (x) => x.categories.some((c) => c.type === 'age' && c.slug === age?.slug);
+    const related = subject ? store.listPublicApps({ sort: 'popular' }).filter((x) => x.id !== a.id && sameSubject(x) && (!age || sameAge(x))).slice(0, 6) : [];
     const lgr = (a.curriculum || []).map((c) => `<li>${esc(`${c.subject_name} ${c.stage}: ${c.area}`)} – ${esc(c.text)}</li>`).join('');
     return {
-      status: 200, canonical: canonical(`/app/${a.slug || a.id}`), title: fullTitle(a.title), description: desc,
+      status: 200, canonical: canonical(`/app/${a.slug || a.id}`), title: fullTitle(words), description: desc,
       image: abs(siteUrl, a.image_url),
       jsonLd: [{
         '@context': 'https://schema.org', '@type': 'LearningResource', name: a.title, description: desc,
@@ -107,7 +116,10 @@ export function pageFor(path, { store, siteUrl, laroplan, stigen, siffror }) {
         (a.long_description ? markdownToHtml(a.long_description, { headingOffset: 1 }) : '') +
         `<p>${[subject && `Ämne: ${esc(subject.name)}`, age && `Årskurs: ${esc(age.name)}`, a.creator_name && `Av ${esc(a.creator_name)}`].filter(Boolean).join(' · ')}</p>` +
         (a.source_url ? `<p>Öppen källkod: <a href="${esc(a.source_url)}" rel="noopener" target="_blank">Se källkoden</a></p>` : '') +
-        (lgr ? `<h2>Lgr22</h2><ul>${lgr}</ul>` : '') + `<p><a href="${esc(a.url)}" rel="noopener">Spela ${esc(a.title)}</a></p>`,
+        (lgr ? `<h2>Lgr22</h2><ul>${lgr}</ul>` : '') + `<p><a href="${esc(a.url)}" rel="noopener">Spela ${esc(a.title)}</a></p>` +
+        `<h2>Om appen</h2>${appAbout(a).map((x) => `<p>${esc(x)}</p>`).join('')}` +
+        ((landingHref || laroplanHref) ? `<p>${[landingHref && `<a href="${esc(landingHref)}">${age ? 'Fler appar i samma ämne och årskurs' : 'Fler appar i samma ämne'}</a>`, laroplanHref && `<a href="${esc(laroplanHref)}">Vad ska man kunna i ${esc(lp.subject)} i åk ${esc(lp.grade)}?</a>`].filter(Boolean).join(' · ')}</p>` : '') +
+        (related.length ? `<h2>Liknande appar</h2>${appList(related, siteUrl, 6)}` : ''),
     };
   }
 
