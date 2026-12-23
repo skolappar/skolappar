@@ -21,6 +21,7 @@ import { ForestEdge } from "@/components/ForestEdge";
 import { WeeklyRocket } from "@/components/WeeklyRocket";
 import { MoreLikeThis } from "@/components/MoreLikeThis";
 import { usePlayedInTab } from "@/hooks/usePlayedInTab";
+import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1, HOME_H1_MORE, HOME_LEAD } from "../../server/content/home.mjs";
 
 const HOME_LIMIT = 12;
 const HOME_PAGE = 8;
@@ -101,7 +102,7 @@ export default function Index() {
 
   return (
     <div className="min-h-screen bg-gradient-hero">
-      <SEO url="/" jsonLd={combinedSchema} />
+      <SEO url="/" title={HOME_TITLE} description={HOME_DESCRIPTION} jsonLd={combinedSchema} />
       <PublicNav variant="transparent" />
       {playing && <AppPlayer url={playing.url} title={playing.title} kotten={playing.kotten} onClose={() => setPlaying(null)} />}
 
@@ -111,17 +112,15 @@ export default function Index() {
         <div className="mx-auto flex max-w-5xl flex-col-reverse items-center gap-4 md:flex-row md:gap-10">
           <div className="min-w-0 flex-1 text-center md:text-left">
             <h1 className="text-4xl md:text-6xl font-heading font-black leading-tight text-balance">
-              Bygg appar med barnen{"\u00a0"}– <span className="text-gradient">dela och inspireras</span>
+              {HOME_H1}{"\u00a0"}– <span className="text-gradient">{HOME_H1_MORE}</span>
             </h1>
-            <p className="mt-3 text-lg text-muted-foreground">
-              Barnet har idén, ni bygger den med en AI-agent som hjälpreda. Sen hamnar den här, gratis för alla barn att spela. Efter svensk läroplan.
-            </p>
+            <p className="mt-3 text-lg text-muted-foreground">{HOME_LEAD}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-3 md:justify-start">
               <Button size="lg" className="h-12 rounded-full shadow-playful-lg" asChild>
-                <Link to="/bygg">Så bygger du</Link>
+                <a href="#appar">Spela apparna ↓</a>
               </Button>
               <Button size="lg" variant="outline" className="h-12 rounded-full" asChild>
-                <a href="#appar">Spela apparna ↓</a>
+                <Link to="/bygg">Bygg en egen med barnen</Link>
               </Button>
             </div>
             <ul className="mt-5 flex flex-wrap justify-center gap-2 text-sm md:justify-start">

@@ -26,7 +26,7 @@ import { buildLlmsTxt, buildSitemap } from './seo.mjs';
 import { pageFor, applyPage } from './prerender.mjs';
 import { TERMS, MAILINGS, PLACEHOLDERS } from './mailings.mjs';
 import { markdownToHtml } from './markdown.mjs';
-import { landing } from './landing.mjs';
+import { landing, landingIndex } from './landing.mjs';
 import { createLaroplan } from './laroplan.mjs';
 import { createIndexNow } from './indexnow.mjs';
 import { loadStigen } from './stigen.mjs';
@@ -357,6 +357,7 @@ export function createApp(config, { fetchImpl = globalThis.fetch, fetchOutside, 
   route('GET', '/api/upvotes', ({ req }) => store.myUpvotes(voterId(req)));
   route('GET', '/api/stats', () => store.publicStats());
   route('GET', '/api/guide', () => guide());
+  route('GET', '/api/landing', () => found(landingIndex(store), 'Page not found'));
   route('GET', '/api/landing/:subject', ({ params }) => found(landing(store, params.subject), 'Page not found'));
   route('GET', '/api/landing/:subject/:age', ({ params }) => found(landing(store, params.subject, params.age), 'Page not found'));
   // Lgr22: without a filter the subjects and their areas; with one, the points

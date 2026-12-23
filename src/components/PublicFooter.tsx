@@ -62,6 +62,7 @@ export function PublicFooter() {
         </div>
         {/* The apps per subject – pages search engines can find */}
         <nav aria-label="Appar per ämne" className="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm">
+          <Link to="/appar" className="text-muted-foreground hover:text-foreground transition-colors">Per ämne och årskurs</Link>
           {[["matte", "Matteappar"], ["sprak", "Språkappar"], ["stem", "STEM-appar"], ["samhalle", "Samhällsappar"], ["kreativt", "Kreativa appar"]].map(([slug, name]) => (
             <Link key={slug} to={`/appar/${slug}`} className="text-muted-foreground hover:text-foreground transition-colors">{name}</Link>
           ))}
