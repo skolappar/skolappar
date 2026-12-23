@@ -544,7 +544,14 @@ describe('Stigen: on the server', () => {
   after(() => s.stop());
 
   test('the pages are prerendered with their own title, description and canonical address, and are in the sitemap', async () => {
-    const sitemap = (await pub('GET', '/sitemap-stigen.xml')).text;
+    // the sheets are a part of their own, named in the index only once the setting says so
+    const sitemap = (await pub('GET', '/sitemap-stigen.xml')).text + (await pub('GET', '/sitemap-blad.xml')).text;
+    assert.doesNotMatch((await pub('GET', '/sitemap-stigen.xml')).text, /\/stigen\/blad\//);
+    assert.match((await pub('GET', '/sitemap-blad.xml')).text, /<loc>https:\/\/skolappar\.test\/stigen\/blad\/BI-5-02-01<\/loc>/);
+    assert.doesNotMatch((await pub('GET', '/sitemap.xml')).text, /sitemap-blad/);
+    const put = await fetch(`${s.base}/api/admin/settings/sitemap_sheets`, { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer test-admin-key' }, body: JSON.stringify({ value: true }) });
+    assert.equal(put.status, 200);
+    assert.match((await pub('GET', '/sitemap.xml')).text, /<loc>https:\/\/skolappar\.test\/sitemap-blad\.xml<\/loc>/, 'named once the setting is on');
     const paths = stigen.paths();
     // every page when there are few; a spread of them when the path has grown
     const step = Math.max(1, Math.floor(paths.length / 60));
@@ -582,7 +589,7 @@ describe('Stigen: on the server', () => {
       const r = await pub('GET', `/stigen/blad/${planned}`);
       assert.equal(r.status, 404);
       assert.match(r.text, /står i planen men är inte skrivet än/);
-      assert.ok(!(await pub('GET', '/sitemap-stigen.xml')).text.includes(`/stigen/blad/${planned}<`));
+      assert.ok(!(await pub('GET', '/sitemap-blad.xml')).text.includes(`/stigen/blad/${planned}<`));
       assert.equal((await pub('GET', `/api/stigen/blad/${planned}`)).json.kind, 'planned');
     }
     for (const [from, to] of [['/stigen/blad/bi-5-02-01', '/stigen/blad/BI-5-02-01'], ['/stigen/BI/ak-5', '/stigen/biologi/ak-5'], ['/stigen/matte', '/stigen/matematik']]) {
