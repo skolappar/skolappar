@@ -30,6 +30,7 @@ const ForSchools = lazy(() => import("./pages/ForSchools"));
 const TestYourApp = lazy(() => import("./pages/TestYourApp"));
 const BuildGuide = lazy(() => import("./pages/BuildGuide"));
 const SubjectApps = lazy(() => import("./pages/SubjectApps"));
+const AppsBySubject = lazy(() => import("./pages/AppsBySubject"));
 const ClassStart = lazy(() => import("./pages/ClassStart"));
 const ClassTeacher = lazy(() => import("./pages/ClassTeacher"));
 const ClassJoin = lazy(() => import("./pages/ClassJoin"));
@@ -79,6 +80,7 @@ const App = () => (
             <Route path="/for-skolor" element={<ForSchools />} />
             <Route path="/testa-din-app" element={<TestYourApp />} />
             <Route path="/bygg" element={<BuildGuide />} />
+            <Route path="/appar" element={<AppsBySubject />} />
             <Route path="/appar/:subject" element={<SubjectApps />} />
             <Route path="/appar/:subject/:age" element={<SubjectApps />} />
             <Route path="/klass" element={<ClassStart />} />

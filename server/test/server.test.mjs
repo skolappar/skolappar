@@ -484,6 +484,9 @@ describe('with ADMIN_KEY', () => {
     assert.equal(canonical(home.text), 'https://skolappar.test/');
     assert.match(home.text, /href="\/app\/plusspelet"/);
     assert.doesNotMatch(home.text, /Hemlig/, 'nothing unreviewed');
+    assert.match(home.text, /<title>Gratis skolappar för barn – efter läroplanen Lgr22 \| Skolappar<\/title>/, 'the title says what people search for');
+    assert.match(home.text, /<h1>Gratis skolappar för barn – efter läroplanen<\/h1>/);
+    assert.match(home.text, /<h2>Appar per ämne<\/h2><ul><li><a href="\/appar\/matte">Matteappar<\/a>/, 'the start page links the subject pages');
 
     // subject pages: a subject with apps; a subject or grade without enough apps is no page
     const subject = await pub('GET', '/appar/matte');
@@ -495,6 +498,16 @@ describe('with ADMIN_KEY', () => {
     assert.equal((await pub('GET', '/appar/matte/7-9')).status, 404);
     assert.equal((await pub('GET', '/api/landing/nope')).status, 404);
     assert.match((await pub('GET', '/sitemap-pages.xml')).text, /<loc>https:\/\/skolappar\.test\/appar\/matte<\/loc>/);
+
+    // /appar: every subject page with its grades
+    const hub = await pub('GET', '/appar');
+    assert.equal(hub.status, 200);
+    assert.match(hub.text, /<h1>Skolappar per ämne och årskurs<\/h1>/);
+    assert.match(hub.text, /<h2><a href="\/appar\/matte">Matteappar<\/a> \(2\)<\/h2>/);
+    assert.doesNotMatch(hub.text, /\/appar\/kreativt"/, 'no link to a subject without a page');
+    const index = (await pub('GET', '/api/landing')).json;
+    assert.deepEqual(index.subjects.map((x) => x.slug), ['matte']);
+    assert.match((await pub('GET', '/sitemap-pages.xml')).text, /<loc>https:\/\/skolappar\.test\/appar<\/loc>/);
 
     // a hidden article goes where the setting says; an article under another category moves to its own
     const manual = (path) => fetch(s.base + path, { redirect: 'manual' });

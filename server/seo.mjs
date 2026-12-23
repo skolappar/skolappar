@@ -97,6 +97,7 @@ export function sitemapPaths(part, store, laroplan = null, stigen = null) {
     return [
       ...STATIC_PAGES.filter((path) => (path !== '/klass' || classModeOpen(store)) && (path !== SIFFROR_PATH || statsOpen(store))).map(bare),
       ...store.listResources({ withContent: false }).map((r) => ({ path: resourcePath(r), lastmod: lastmod(r.updated_at) })),
+      ...(landingPages(store).length ? [bare('/appar')] : []),
       ...landingPages(store).map((l) => bare(landingPath(l.subject, l.age))),
     ];
   }

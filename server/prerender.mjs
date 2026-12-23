@@ -5,7 +5,8 @@
 import { escapeHtml } from './http.mjs';
 import { markdownToHtml, markdownText } from './markdown.mjs';
 import { guideMarkdown, GUIDE_TITLE } from './guide.mjs';
-import { landing, LANDING_MIN_APPS } from './landing.mjs';
+import { landing, landingIndex, LANDING_MIN_APPS } from './landing.mjs';
+import { HOME_TITLE, HOME_DESCRIPTION, HOME_H1, HOME_H1_MORE, HOME_LEAD } from './content/home.mjs';
 import { TERMS } from './mailings.mjs';
 import { lessonCode, classModeOpen } from './klass.mjs';
 import { SHEET_TEMPLATES, BLADVERKET_TITLE, BLADVERKET_SUBTITLE, BLADVERKET_DESCRIPTION, HAFTEN_TITLE, HAFTEN_SUBTITLE, HAFTEN_DESCRIPTION, HAFTEN_AREAS, CURRICULUM, curriculumPoint, gradeSpan, sheetTemplate } from './content/bladverket.mjs';
@@ -60,6 +61,12 @@ const fullTitle = (t) => (t ? `${t} | ${SITE}` : `${SITE} – pedagogiska appar 
 const abs = (siteUrl, u) => (!u ? '' : u.startsWith('/') ? siteUrl + u : u);
 const esc = escapeHtml;
 
+/** The subject pages with their grades, as one list of links (the start page). */
+function subjectLinks(index) {
+  return `<ul>${index.subjects.map((x) => `<li><a href="${esc(x.path)}">${esc(x.title)}</a>` +
+    (x.ages.length ? ` – ${x.ages.map((g) => `<a href="${esc(g.path)}">${esc(g.title)}</a>`).join(', ')}` : '') + '</li>').join('')}</ul>`;
+}
+
 function appList(apps, siteUrl, limit = 60) {
   return `<ul>${apps.slice(0, limit).map((a) => `<li><a href="${esc(`/app/${a.slug || a.id}`)}">${esc(a.title)}</a> – ${esc(a.description || '')}</li>`).join('')}</ul>`;
 }
@@ -88,12 +95,31 @@ export function pageFor(path, { store, siteUrl, laroplan, stigen, siffror }) {
 
   if (p === '/') {
     const apps = store.listPublicApps({ sort: 'recommended' });
+    const index = landingIndex(store);
     return {
-      status: 200, canonical: canonical('/'), title: fullTitle(),
-      description: 'Bygg appar med barnen – dela och inspireras. Med en AI-agent som hjälpreda. Gratis pedagogiska appar efter svensk läroplan, utan inloggning och utan reklam.',
-      body: `<h1>Bygg appar med barnen – dela och inspireras</h1><p>Barnet har idén, ni bygger den med en AI-agent som hjälpreda. Sen hamnar den här, gratis för alla barn att spela. Efter svensk läroplan.</p>` +
-        `<h2>Appar</h2>${appList(apps, siteUrl, 30)}<p><a href="/apps">Alla appar</a> · <a href="/bygg">Så bygger du</a> · <a href="/resurser">Resurser</a></p>` +
+      status: 200, canonical: canonical('/'), title: fullTitle(HOME_TITLE),
+      description: HOME_DESCRIPTION,
+      body: `<h1>${esc(HOME_H1)} – ${esc(HOME_H1_MORE)}</h1><p>${esc(HOME_LEAD)}</p>` +
+        (index ? `<h2>Appar per ämne</h2>${subjectLinks(index)}` : '') +
+        `<h2>Appar</h2>${appList(apps, siteUrl, 30)}<p><a href="/apps">Alla appar</a> · <a href="/appar">Appar per ämne och årskurs</a> · <a href="/bygg">Bygg en egen app med barnen</a> · <a href="/resurser">Resurser</a></p>` +
         `<p>För lärare: ${classModeOpen(store) ? '<a href="/klass">Klassläget</a> · ' : ''}<a href="/bladverket">Bladverket – arbetsblad med facit</a> · <a href="${STIGEN_BASE}">Stigen – studieplan F–9 med blad att skriva ut</a></p>`,
+    };
+  }
+
+  if (p === '/appar') {
+    const index = landingIndex(store);
+    if (!index) return { status: 404, noindex: true };
+    return {
+      status: 200, canonical: canonical(index.path), title: fullTitle(index.title), description: index.description,
+      jsonLd: [{
+        '@context': 'https://schema.org', '@type': 'CollectionPage', name: index.title, description: index.description, url: canonical(index.path),
+        inLanguage: 'sv-SE',
+        hasPart: index.subjects.map((x) => ({ '@type': 'CollectionPage', name: x.title, url: canonical(x.path) })),
+      }],
+      body: `<h1>${esc(index.title)}</h1><p>${esc(index.intro)}</p>` +
+        index.subjects.map((x) => `<h2><a href="${esc(x.path)}">${esc(x.title)}</a> (${x.count})</h2><p>${esc(x.intro)}</p>` +
+          (x.ages.length ? `<p>${x.ages.map((g) => `<a href="${esc(g.path)}">${esc(g.title)}</a> (${g.count})`).join(' · ')}</p>` : '')).join('') +
+        `<p><a href="/apps">Alla appar</a> · <a href="/vad-ska-man-kunna">Vad ska man kunna i varje årskurs?</a></p>`,
     };
   }
 

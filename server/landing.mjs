@@ -93,3 +93,28 @@ export function landing(store, subject, age = null) {
       .map((x) => ({ path: landingPath(x), title: SUBJECTS[x].plural })),
   };
 }
+
+/**
+ * /appar: every subject with a page, each with its grades – the hub that links all subject pages
+ * (the start page links them too). Null when no subject has a page yet.
+ */
+export function landingIndex(store) {
+  const pages = landingPages(store);
+  const subjects = Object.keys(SUBJECTS).filter((s) => pages.some((p) => p.subject === s && !p.age)).map((s) => ({
+    slug: s,
+    path: landingPath(s),
+    title: SUBJECTS[s].plural,
+    intro: SUBJECTS[s].intro,
+    count: pages.find((p) => p.subject === s && !p.age).count,
+    ages: pages.filter((p) => p.subject === s && p.age)
+      .map((p) => ({ slug: p.age, path: landingPath(s, p.age), title: `${SUBJECTS[s].name} ${AGES[p.age].short}`, count: p.count })),
+  }));
+  if (!subjects.length) return null;
+  return {
+    path: '/appar',
+    title: 'Skolappar per ämne och årskurs',
+    description: 'Gratis skolappar sorterade på ämne och årskurs – matte, språk, STEM, samhälle och skapande, från förskoleklass till åk 9. Utan inloggning och utan reklam.',
+    intro: 'Välj ämne och årskurs. Alla appar är gratis, utan inloggning och utan reklam, och tränar det läroplanen Lgr22 säger att barnen ska kunna.',
+    subjects,
+  };
+}
