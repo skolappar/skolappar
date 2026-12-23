@@ -13,6 +13,7 @@ import { NeedsInternet } from '@/components/NeedsInternet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ShareButton } from '@/components/ShareButton';
+import { EmbedButton } from '@/components/EmbedButton';
 import { RelatedApps } from '@/components/RelatedApps';
 import { PublicNav } from '@/components/PublicNav';
 import { PublicFooter } from '@/components/PublicFooter';
@@ -315,6 +316,7 @@ export default function AppDetail({ preview = false }: { preview?: boolean } = {
             <span>Gilla</span>
           </Button>
           <ShareButton appId={app.id} appPath={appPath(app)} appTitle={app.title} />
+          {(app.status === 'approved' || app.status === 'featured') && <EmbedButton app={app} siteUrl={(config.site_url || '').replace(/\/$/, '')} />}
           {classOpen && (app.status === 'approved' || app.status === 'featured') && (
             <Button variant="secondary" size="sm" className="gap-2" asChild>
               <Link to={`/klass?app=${app.id}`}><Users className="w-4 h-4" /> Använd i klassen</Link>

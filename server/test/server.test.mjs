@@ -394,6 +394,16 @@ describe('with ADMIN_KEY', () => {
     assert.equal((await pub('GET', '/api/apps/plusspelet')).json.id, APP1);
     assert.equal((await pub('GET', `/api/apps/${APP1}`)).json.slug, 'plusspelet');
     assert.ok(Array.isArray((await pub('GET', '/api/apps/plusspelet/related')).json));
+
+    // on a school's own page: framable, no search result, the address by its name
+    const embedded = await pub('GET', '/inbadda/plusspelet');
+    assert.equal(embedded.status, 200);
+    assert.equal(embedded.headers.get('x-robots-tag'), 'noindex');
+    assert.equal(embedded.headers.get('x-frame-options'), null);
+    assert.match(embedded.text, /<span>Spela<\/span>/);
+    const byId = await fetch(`${s.base}/inbadda/${APP1}`, { redirect: 'manual' });
+    assert.deepEqual([byId.status, byId.headers.get('location')], [301, '/inbadda/plusspelet']);
+    assert.equal((await pub('GET', '/inbadda/finns-inte')).status, 404);
     assert.equal((await pub('GET', '/app/finns-inte-alls')).status, 404);
   });
 
