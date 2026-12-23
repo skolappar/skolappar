@@ -24,6 +24,8 @@ import { createRateLimiter } from './ratelimit.mjs';
 import { createStatic } from './static.mjs';
 import { buildLlmsTxt, buildSitemap } from './seo.mjs';
 import { pageFor, applyPage } from './prerender.mjs';
+import { embedPage } from './embed-page.mjs';
+import { embedPath } from './content/embed.mjs';
 import { TERMS, MAILINGS, PLACEHOLDERS } from './mailings.mjs';
 import { markdownToHtml } from './markdown.mjs';
 import { landing, landingIndex } from './landing.mjs';
@@ -885,7 +887,19 @@ a.btn{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:999px
         });
       }
     }
-    // Kotten as SVG files, one per mood, for apps to download (scripts/kotten-svg.mjs makes them)
+    // An app on a school's own page (the code is on the app's page): framable from anywhere, never a search result
+    const embed = /^\/inbadda\/([^/]+)$/.exec(path);
+    if (embed) {
+      const a = store.getApp(decodeURIComponent(embed[1]));
+      if (!a) return sendText(res, 404, simplePage('Appen finns inte', 'Den här appen finns inte på Skolappar längre.'), 'text/html; charset=utf-8', { 'X-Robots-Tag': 'noindex' });
+      if (a.slug && embed[1] !== a.slug) {
+        res.writeHead(301, { Location: embedPath(a), 'Cache-Control': 'public, max-age=3600' });
+        return res.end();
+      }
+      return sendText(res, 200, embedPage(a, config.siteUrl), 'text/html; charset=utf-8', {
+        'Cache-Control': 'public, max-age=300', 'X-Robots-Tag': 'noindex',
+      });
+    }
     const kottenFile = /^\/kotten\/([a-z]+(?:-utan)?\.svg)$/.exec(path);
     if (kottenFile && content.kottenFigure(kottenFile[1])) {
       return sendText(res, 200, content.kottenFigure(kottenFile[1]).content, 'image/svg+xml', {
