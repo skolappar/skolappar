@@ -83,8 +83,15 @@ const STATIC_PAGES = [
   '/integritet',
 ];
 
-// /sitemap.xml is an index of four parts, so Search Console can say per part what is indexed
-export const SITEMAP_PARTS = ['pages', 'apps', 'laroplan', 'stigen'];
+// /sitemap.xml is an index of its parts, so Search Console can say per part what is indexed.
+// Stigen's written sheets (/stigen/blad/…, some 10,000 of the site's 11,600 addresses) are a part
+// of their own, /sitemap-blad.xml, which the index names only once the setting sitemap_sheets is
+// true. Google had found all 11,600 at once on a new domain and fetched next to none of them
+// (30 indexed, 2026-12-23): the index names the 1,600 pages that matter most first – apps, subject
+// pages, the curriculum, Stigen's subjects and units, from which every sheet is still linked.
+export const SITEMAP_PARTS = ['pages', 'apps', 'laroplan', 'stigen', 'blad'];
+const SHEET_PREFIX = '/stigen/blad/';
+const sheetsListed = (store) => store.getSetting('sitemap_sheets') === true;
 
 const urlEntry = (siteUrl, path, lastmod) =>
   `  <url><loc>${xml(siteUrl + path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;
@@ -104,8 +111,9 @@ export function sitemapPaths(part, store, laroplan = null, stigen = null) {
   if (part === 'apps') return store.listPublicApps({ sort: 'newest' }).map((a) => ({ path: `/app/${a.slug || a.id}`, lastmod: lastmod(a.updated_at) }));
   // "Vad ska man kunna?": the overview, each subject and each subject × grade
   if (part === 'laroplan') return (laroplan?.paths() || []).map(bare);
-  // Stigen: the path, each subject and grade with a plan, each unit and each written sheet
-  if (part === 'stigen') return (stigen?.paths() || []).map(bare);
+  // Stigen: the path, each subject and grade with a plan and each unit; each written sheet in 'blad'
+  if (part === 'stigen') return (stigen?.paths() || []).filter((p) => !p.startsWith(SHEET_PREFIX)).map(bare);
+  if (part === 'blad') return (stigen?.paths() || []).filter((p) => p.startsWith(SHEET_PREFIX)).map(bare);
   return null;
 }
 
@@ -116,7 +124,7 @@ export function buildSitemap(store, siteUrl, laroplan = null, stigen = null, par
     return paths && urlset(paths.map((p) => urlEntry(siteUrl, p.path, p.lastmod)));
   }
   const newestApp = store.listPublicApps({ sort: 'newest' }).reduce((m, a) => (a.updated_at && a.updated_at > m ? a.updated_at : m), '');
-  const parts = SITEMAP_PARTS.map((p) =>
+  const parts = SITEMAP_PARTS.filter((p) => p !== 'blad' || sheetsListed(store)).map((p) =>
     `  <sitemap><loc>${xml(`${siteUrl}/sitemap-${p}.xml`)}</loc>${p === 'apps' && newestApp ? `<lastmod>${day(newestApp)}</lastmod>` : ''}</sitemap>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${parts.join('\n')}\n</sitemapindex>\n`;
 }
