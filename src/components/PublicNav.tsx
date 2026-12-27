@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Hammer, Sparkles, Menu, BookOpen, Lightbulb, Home, Printer, Route } from 'lucide-react';
+import { Hammer, Sparkles, Menu, BookOpen, Lightbulb, Home, Printer, Route, Image } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
@@ -64,6 +64,9 @@ export function PublicNav({ variant = 'transparent' }: PublicNavProps) {
             </Button>
             <Button variant="ghost" size="sm" asChild className={cn("hidden lg:inline-flex", isActive('/bladverket') && "bg-muted text-foreground")}>
               <Link to="/bladverket">Arbetsblad</Link>
+            </Button>
+            <Button variant="ghost" size="sm" asChild className="hidden lg:inline-flex">
+              <a href="https://bildstod.skolappar.org/">Bildstöd</a>
             </Button>
             <Button variant="ghost" size="sm" asChild className={cn("hidden xl:inline-flex", isActive('/stigen') && "bg-muted text-foreground")}>
               <Link to="/stigen">Stigen</Link>
@@ -157,6 +160,15 @@ export function PublicNav({ variant = 'transparent' }: PublicNavProps) {
                     <Printer className="w-5 h-5" />
                     <span className="font-medium">Arbetsblad</span>
                   </Link>
+
+                  <a
+                    href="https://bildstod.skolappar.org/"
+                    onClick={closeMobileMenu}
+                    className="flex items-center gap-3 px-3 py-3 rounded-xl transition-colors text-foreground hover:bg-muted"
+                  >
+                    <Image className="w-5 h-5" />
+                    <span className="font-medium">Bildstöd</span>
+                  </a>
 
                   <Link 
                     to="/stigen" 
